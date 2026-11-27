@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KreaMod Web Studio (Dummy Prototype)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #121318; color: #e4e6eb; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top Bar */
+    header {
+      height: 52px; background: #1a1c24; border-bottom: 1px solid #2b2e3b;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    }
+    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; color: #fff; }
+    .brand span { background: linear-gradient(135deg, #6366f1, #ec4899); padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+
+    button, .file-btn {
+      background: #282c3a; color: #fff; border: 1px solid #383d50; padding: 7px 12px;
+      border-radius: 6px; cursor: pointer; font-size: 13px; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover, .file-btn:hover { background: #34394b; }
+    button.primary { background: #4f46e5; border-color: #6366f1; font-weight: 600; }
+    button.primary:hover { background: #4338ca; }
+    input[type="file"] { display: none; }
+
+    /* Main Workspace */
+    .workspace { flex: 1; display: grid; grid-template-columns: 270px 1fr 300px; overflow: hidden; }
+
+    /* Left Panel: Mod Library */
+    .panel-left { background: #171920; border-right: 1px solid #2b2e3b; padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    .panel-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; font-weight: 700; }
+    .mod-list { display: flex; flex-direction: column; gap: 8px; }
+    .mod-card {
+      background: #20232d; border: 1px solid #2e3240; border-radius: 8px; padding: 10px;
+      cursor: pointer; transition: 0.15s;
+    }
+    .mod-card:hover { border-color: #6366f1; }
+    .mod-card.active { border-color: #6366f1; background: #252838; }
+    .mod-card h4 { font-size: 14px; margin-bottom: 3px; color: #fff; }
+    .mod-card p { font-size: 12px; color: #9ca3af; }
+    .mod-tag { display: inline-block; margin-top: 6px; font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #2d3244; color: #a5b4fc; }
+
+    /* Center: Canvas & Timeline */
+    .panel-center { display: flex; flex-direction: column; background: #0e0f13; }
+    .preview-area { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; padding: 20px; }
+    canvas { background: #181a20; border: 1px solid #2b2e3b; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); max-width: 100%; max-height: 100%; }
+
+    .controls-bar {
+      height: 44px; background: #171920; border-top: 1px solid #2b2e3b; border-bottom: 1px solid #2b2e3b;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .timeline { height: 130px; background: #14161c; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .track {
+      height: 36px; background: #1e212b; border-radius: 6px; display: flex; align-items: center; padding: 0 10px; gap: 10px; border: 1px solid #2b2e3b;
+    }
+    .track-label { width: 100px; font-size: 12px; color: #9ca3af; font-weight: 600; }
+    .track-clip {
+      flex: 1; height: 24px; background: linear-gradient(90deg, #4f46e5, #7c3aed); border-radius: 4px;
+      display: flex; align-items: center; padding: 0 10px; font-size: 12px; font-weight: 600; color: #fff;
+    }
+    .track-clip.video { background: #2b3245; color: #cbd5e1; }
+
+    /* Right Panel: Inspector */
+    .panel-right { background: #171920; border-left: 1px solid #2b2e3b; padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12px; color: #cbd5e1; display: flex; justify-content: space-between; }
+    input[type="text"], select {
+      background: #20232d; border: 1px solid #323646; color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 13px;
+    }
+    input[type="range"] { width: 100%; accent-color: #6366f1; }
+    .divider { height: 1px; background: #2b2e3b; margin: 4px 0; }
+    .btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+    .toast {
+      position: fixed; bottom: 16px; right: 16px; background: #22c55e; color: #052e16;
+      padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">KreaMod Web <span>DUMMY</span></div>
+    <div class="top-actions">
+      <label class="file-btn">
+        Upload Video
+        <input type="file" id="videoInput" accept="video/*" />
+      </label>
+      <label class="file-btn">
+        Upload File Mod (.json)
+        <input type="file" id="modFileInput" accept=".json" />
+      </label>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left: Library Mod -->
+    <aside class="panel-left">
+      <div class="panel-title">Daftar Mod Tersimpan</div>
+      <div class="mod-list" id="modList"></div>
+    </aside>
+
+    <!-- Center: Preview & Timeline -->
+    <main class="panel-center">
+      <div class="preview-area">
+        <canvas id="stage" width="640" height="360"></canvas>
+      </div>
+      <div class="controls-bar">
+        <button id="playToggleBtn" class="primary">Pause</button>
+        <button id="resetAngleBtn">Reset Posisi</button>
+      </div>
+      <div class="timeline">
+        <div class="panel-title">Timeline Layer</div>
+        <div class="track">
+          <div class="track-label">Layer Media</div>
+          <div class="track-clip video" id="mediaLabel">Demo Layer (Kotak Neon)</div>
+        </div>
+        <div class="track">
+          <div class="track-label">Mod Aktif</div>
+          <div class="track-clip" id="activeModClip">Putar Kanan Halus</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right: Mod Customizer / Inspector -->
+    <aside class="panel-right">
+      <div class="panel-title">Kostumisasi Mod Layer</div>
+
+      <div class="form-group">
+        <label>Nama Mod</label>
+        <input type="text" id="modName" value="Putar Kanan Halus" />
+      </div>
+
+      <div class="form-group">
+        <label>Arah / Pola Putaran</label>
+        <select id="direction">
+          <option value="right">Putar ke Kanan (Searah Jarum Jam)</option>
+          <option value="left">Putar ke Kiri (Berlawanan Jarum Jam)</option>
+          <option value="oscillate">Bolak-Balik Kanan - Kiri</option>
+          <option value="none">Diam (Tanpa Putaran)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Kecepatan Putar <span id="speedVal">90°/dtk</span></label>
+        <input type="range" id="speed" min="0" max="720" value="90" />
+      </div>
+
+      <div class="form-group">
+        <label>Sudut Ayun (Khusus Bolak-Balik) <span id="swingVal">45°</span></label>
+        <input type="range" id="swing" min="5" max="180" value="45" />
+      </div>
+
+      <div class="form-group">
+        <label>Skala / Zoom Layer <span id="scaleVal">1.0x</span></label>
+        <input type="range" id="scale" min="0.3" max="2.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="form-group">
+        <label>Intensitas Getar (Shake) <span id="shakeVal">0 px</span></label>
+        <input type="range" id="shake" min="0" max="30" value="0" />
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="btn-stack">
+        <button id="saveModBtn" class="primary">Simpan Mod ke Daftar</button>
+        <button id="exportModBtn">Download File Mod (.json)</button>
+      </div>
+    </aside>
+  </div>
+
+  <video id="hiddenVideo" loop muted playsinline style="display:none;"></video>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const videoEl = document.getElementById('hiddenVideo');
+
+    // Preset Mod Awal
+    let mods = [
+      {
+        name: "Putar Kanan Halus",
+        author: "Bawaan",
+        direction: "right",
+        speed: 90,
+        swing: 45,
+        scale: 1.0,
+        shake: 0
+      },
+      {
+        name: "Spin Kiri Cepat",
+        author: "Bawaan",
+        direction: "left",
+        speed: 360,
+        swing: 45,
+        scale: 1.1,
+        shake: 4
+      },
+      {
+        name: "Ayun Kanan-Kiri",
+        author: "Bawaan",
+        direction: "oscillate",
+        speed: 180,
+        swing: 35,
+        scale: 1.0,
+        shake: 0
+      }
+    ];
+
+    let currentMod = { ...mods[0] };
+    let isPlaying = true;
+    let angleDeg = 0;
+    let timeSec = 0;
+    let lastTimestamp = performance.now();
+    let hasVideo = false;
+
+    // UI Elements
+    const modListEl = document.getElementById('modList');
+    const modNameEl = document.getElementById('modName');
+    const directionEl = document.getElementById('direction');
+    const speedEl = document.getElementById('speed');
+    const swingEl = document.getElementById('swing');
+    const scaleEl = document.getElementById('scale');
+    const shakeEl = document.getElementById('shake');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2200);
+    }
+
+    function syncInspectorFromMod(mod) {
+      modNameEl.value = mod.name;
+      directionEl.value = mod.direction;
+      speedEl.value = mod.speed;
+      swingEl.value = mod.swing;
+      scaleEl.value = mod.scale;
+      shakeEl.value = mod.shake;
+      updateLabels();
+      document.getElementById('activeModClip').textContent = mod.name;
+    }
+
+    function updateLabels() {
+      document.getElementById('speedVal').textContent = `${speedEl.value}°/dtk`;
+      document.getElementById('swingVal').textContent = `${swingEl.value}°`;
+      document.getElementById('scaleVal').textContent = `${parseFloat(scaleEl.value).toFixed(1)}x`;
+      document.getElementById('shakeVal').textContent = `${shakeEl.value} px`;
+    }
+
+    function readInspectorToCurrent() {
+      currentMod = {
+        name: modNameEl.value.trim() || "Mod Tanpa Nama",
+        author: "Anda",
+        direction: directionEl.value,
+        speed: Number(speedEl.value),
+        swing: Number(swingEl.value),
+        scale: Number(scaleEl.value),
+        shake: Number(shakeEl.value)
+      };
+      document.getElementById('activeModClip').textContent = currentMod.name;
+      updateLabels();
+    }
+
+    function renderModList() {
+      modListEl.innerHTML = '';
+      mods.forEach((m, index) => {
+        const card = document.createElement('div');
+        card.className = 'mod-card' + (m.name === currentMod.name ? ' active' : '');
+        card.innerHTML = `
+          <h4>${m.name}</h4>
+          <p>Arah: ${m.direction} • Kecepatan: ${m.speed}°/dtk</p>
+          <span class="mod-tag">Oleh: ${m.author || 'User'}</span>
+        `;
+        card.onclick = () => {
+          currentMod = { ...mods[index] };
+          syncInspectorFromMod(currentMod);
+          renderModList();
+        };
+        modListEl.appendChild(card);
+      });
+    }
+
+    // Event Listeners Inspector
+    [modNameEl, directionEl, speedEl, swingEl, scaleEl, shakeEl].forEach(el => {
+      el.addEventListener('input', readInspectorToCurrent);
+    });
+
+    // Simpan Mod ke Daftar
+    document.getElementById('saveModBtn').onclick = () => {
+      readInspectorToCurrent();
+      const existingIdx = mods.findIndex(m => m.name === currentMod.name);
+      if (existingIdx >= 0) {
+        mods[existingIdx] = { ...currentMod };
+      } else {
+        mods.unshift({ ...currentMod });
+      }
+      renderModList();
+      showToast(`Mod "${currentMod.name}" tersimpan!`);
+    };
+
+    // Export Mod ke File JSON
+    document.getElementById('exportModBtn').onclick = () => {
+      readInspectorToCurrent();
+      const blob = new Blob([JSON.stringify(currentMod, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentMod.name.toLowerCase().replace(/\s+/g, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File mod (.json) berhasil diunduh!');
+    };
+
+    // Upload File Mod JSON
+    document.getElementById('modFileInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!imported.direction || typeof imported.speed !== 'number') {
+            throw new Error('Format tidak valid');
+          }
+          imported.author = imported.author || 'File Upload';
+          currentMod = imported;
+          mods.unshift({ ...imported });
+          syncInspectorFromMod(currentMod);
+          renderModList();
+          showToast(`Mod "${imported.name}" berhasil dipasang!`);
+        } catch (err) {
+          alert('File mod JSON tidak valid.');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // Upload Video Lokal
+    document.getElementById('videoInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      videoEl.src = url;
+      videoEl.play();
+      hasVideo = true;
+      document.getElementById('mediaLabel').textContent = file.name;
+      showToast('Video dimuat ke canvas!');
+    };
+
+    // Play / Pause & Reset
+    document.getElementById('playToggleBtn').onclick = (e) => {
+      isPlaying = !isPlaying;
+      e.target.textContent = isPlaying ? 'Pause' : 'Play';
+      if (hasVideo) isPlaying ? videoEl.play() : videoEl.pause();
+    };
+
+    document.getElementById('resetAngleBtn').onclick = () => {
+      angleDeg = 0;
+      timeSec = 0;
+    };
+
+    // Render Loop
+    function loop(now) {
+      const dt = (now - lastTimestamp) / 1000;
+      lastTimestamp = now;
+
+      if (isPlaying) {
+        timeSec += dt;
+        if (currentMod.direction === 'right') {
+          angleDeg = (angleDeg + currentMod.speed * dt) % 360;
+        } else if (currentMod.direction === 'left') {
+          angleDeg = (angleDeg - currentMod.speed * dt) % 360;
+        } else if (currentMod.direction === 'oscillate') {
+          const freq = currentMod.speed / 180;
+          angleDeg = Math.sin(timeSec * freq * Math.PI) * currentMod.swing;
+        }
+      }
+
+      // Clear Canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Grid Background
+      ctx.strokeStyle = '#222530';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      // Shake Offset
+      const shakeX = isPlaying ? (Math.random() - 0.5) * 2 * currentMod.shake : 0;
+      const shakeY = isPlaying ? (Math.random() - 0.5) * 2 * currentMod.shake : 0;
+
+      ctx.save();
+      ctx.translate(canvas.width / 2 + shakeX, canvas.height / 2 + shakeY);
+      ctx.rotate((angleDeg * Math.PI) / 180);
+      ctx.scale(currentMod.scale, currentMod.scale);
+
+      if (hasVideo && videoEl.readyState >= 2) {
+        const vw = 360;
+        const vh = (videoEl.videoHeight / videoEl.videoWidth) * vw || 202;
+        ctx.drawImage(videoEl, -vw / 2, -vh / 2, vw, vh);
+      } else {
+        // Layer Dummy Default
+        const grad = ctx.createLinearGradient(-110, -70, 110, 70);
+        grad.addColorStop(0, '#6366f1');
+        grad.addColorStop(1, '#ec4899');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-110, -70, 220, 140);
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-110, -70, 220, 140);
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LAYER VIDEO', 0, -5);
+        ctx.font = '12px sans-serif';
+        ctx.fillText(`Sudut: ${Math.round(angleDeg)}°`, 0, 18);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    syncInspectorFromMod(currentMod);
+    renderModList();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
